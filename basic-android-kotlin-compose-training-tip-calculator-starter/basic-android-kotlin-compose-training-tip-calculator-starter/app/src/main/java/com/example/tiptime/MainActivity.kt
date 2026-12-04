@@ -76,7 +76,7 @@ fun TipTimeLayout() {
 
     val amount = amountInput.toDoubleOrNull() ?: 0.0
     val tipPercent = tipPercentInput.toDoubleOrNull() ?: 15.0
-    val tip = calculateTip(amount, 1010tipPercent, roundUp)
+    val tip = calculateTip(amount, tipPercent, roundUp)
 
     Column(
         modifier = Modifier
