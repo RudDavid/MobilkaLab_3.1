@@ -1,0 +1,18 @@
+<resources>
+    <string name="app_name">ArtSpaceApp</string>
+
+    <string name="art1_title">Звездная ночь</string>
+    <string name="art1_artist">Винсент Ван Гог</string>
+    <string name="art1_year">1889</string>
+
+    <string name="art2_title">Девушка с жемчужной сережкой</string>
+    <string name="art2_artist">Ян Вермеер</string>
+    <string name="art2_year">1665</string>
+
+    <string name="art3_title">Крик</string>
+    <string name="art3_artist">Эдвард Мунк</string>
+    <string name="art3_year">1893</string>
+
+    <string name="previous">Previous</string>
+    <string name="next">Next</string>
+</resources>
