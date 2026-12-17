@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -12,7 +13,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -21,9 +23,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.artspaceapp.ui.theme.ArtSpaceAppTheme
 
 class MainActivity : ComponentActivity() {
+
+    private val viewModel: ArtSpaceViewModel by viewModels()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -33,7 +39,7 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    ArtSpaceApp()
+                    ArtSpaceScreen(viewModel = viewModel)
                 }
             }
         }
@@ -41,11 +47,29 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun ArtSpaceApp() {
-    var currentArtwork by remember { mutableStateOf(0) }
+fun ArtSpaceScreen(
+    viewModel: ArtSpaceViewModel,
+    modifier: Modifier = Modifier,
+) {
+    // UI только читает состояние и шлёт события во ViewModel (UDF)
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        // Если ширина экрана больше 600dp, считаем его широким (планшет или альбомная ориентация)
+    ArtSpaceContent(
+        uiState = uiState,
+        onPrevious = viewModel::previousArtwork,
+        onNext = viewModel::nextArtwork,
+        modifier = modifier,
+    )
+}
+
+@Composable
+fun ArtSpaceContent(
+    uiState: ArtSpaceUiState,
+    onPrevious: () -> Unit,
+    onNext: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val isWideScreen = maxWidth > 600.dp
 
         if (isWideScreen) {
@@ -57,7 +81,7 @@ fun ArtSpaceApp() {
                 horizontalArrangement = Arrangement.spacedBy(32.dp)
             ) {
                 Image(
-                    painter = painterResource(id = getImageRes(currentArtwork)),
+                    painter = painterResource(id = uiState.imageRes),
                     contentDescription = null,
                     modifier = Modifier
                         .weight(1f)
@@ -71,22 +95,14 @@ fun ArtSpaceApp() {
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
-                    ArtworkInfo(currentArtwork)
+                    ArtworkInfo(uiState)
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
-                        horizontalArrangement = Arrangement.SpaceEvenly
-                    ) {
-                        Button(
-                            onClick = { if (currentArtwork > 0) currentArtwork-- },
-                            enabled = currentArtwork > 0
-                        ) { Text(stringResource(R.string.previous)) }
-
-                        Button(
-                            onClick = { if (currentArtwork < 2) currentArtwork++ },
-                            enabled = currentArtwork < 2
-                        ) { Text(stringResource(R.string.next)) }
-                    }
+                    ArtworkControls(
+                        canGoPrevious = uiState.canGoPrevious,
+                        canGoNext = uiState.canGoNext,
+                        onPrevious = onPrevious,
+                        onNext = onNext,
+                    )
                 }
             }
         } else {
@@ -98,46 +114,51 @@ fun ArtSpaceApp() {
                 verticalArrangement = Arrangement.Center
             ) {
                 Image(
-                    painter = painterResource(id = getImageRes(currentArtwork)),
+                    painter = painterResource(id = uiState.imageRes),
                     contentDescription = null,
                     modifier = Modifier
                         .weight(1f)
                         .padding(bottom = 16.dp)
                 )
 
-                ArtworkInfo(currentArtwork)
+                ArtworkInfo(uiState)
 
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
-                    horizontalArrangement = Arrangement.SpaceEvenly
-                ) {
-                    Button(
-                        onClick = { if (currentArtwork > 0) currentArtwork-- },
-                        enabled = currentArtwork > 0
-                    ) { Text(stringResource(R.string.previous)) }
-
-                    Button(
-                        onClick = { if (currentArtwork < 2) currentArtwork++ },
-                        enabled = currentArtwork < 2
-                    ) { Text(stringResource(R.string.next)) }
-                }
+                ArtworkControls(
+                    canGoPrevious = uiState.canGoPrevious,
+                    canGoNext = uiState.canGoNext,
+                    onPrevious = onPrevious,
+                    onNext = onNext,
+                )
             }
         }
     }
 }
 
-// Функция для выбора картинки
-private fun getImageRes(currentArtwork: Int): Int {
-    return when (currentArtwork) {
-        0 -> R.drawable.art1
-        1 -> R.drawable.art2
-        else -> R.drawable.art3
+@Composable
+private fun ArtworkControls(
+    canGoPrevious: Boolean,
+    canGoNext: Boolean,
+    onPrevious: () -> Unit,
+    onNext: () -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+        horizontalArrangement = Arrangement.SpaceEvenly
+    ) {
+        Button(
+            onClick = onPrevious,
+            enabled = canGoPrevious
+        ) { Text(stringResource(R.string.previous)) }
+
+        Button(
+            onClick = onNext,
+            enabled = canGoNext
+        ) { Text(stringResource(R.string.next)) }
     }
 }
 
-// Блок с текстом (название, автор, год)
 @Composable
-private fun ArtworkInfo(currentArtwork: Int) {
+private fun ArtworkInfo(uiState: ArtSpaceUiState) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shadowElevation = 4.dp,
@@ -148,44 +169,30 @@ private fun ArtworkInfo(currentArtwork: Int) {
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                text = stringResource(
-                    id = when (currentArtwork) {
-                        0 -> R.string.art1_title
-                        1 -> R.string.art2_title
-                        else -> R.string.art3_title
-                    }
-                ),
+                text = stringResource(id = uiState.titleRes),
                 fontWeight = FontWeight.Bold,
                 fontSize = 24.sp
             )
             Text(
-                text = stringResource(
-                    id = when (currentArtwork) {
-                        0 -> R.string.art1_artist
-                        1 -> R.string.art2_artist
-                        else -> R.string.art3_artist
-                    }
-                ),
+                text = stringResource(id = uiState.artistRes),
                 fontSize = 18.sp
             )
             Text(
-                text = stringResource(
-                    id = when (currentArtwork) {
-                        0 -> R.string.art1_year
-                        1 -> R.string.art2_year
-                        else -> R.string.art3_year
-                    }
-                ),
+                text = stringResource(id = uiState.yearRes),
                 fontSize = 16.sp
             )
         }
     }
 }
 
-@Preview(showBackground = true)
+@Preview(showBackground = true, widthDp = 400)
 @Composable
 fun ArtSpaceAppPreview() {
     ArtSpaceAppTheme {
-        ArtSpaceApp()
+        ArtSpaceContent(
+            uiState = ArtSpaceUiState(),
+            onPrevious = {},
+            onNext = {},
+        )
     }
 }
