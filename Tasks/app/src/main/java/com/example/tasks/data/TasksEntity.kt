@@ -10,5 +10,5 @@ data class TaskEntity(
     val title: String,
     val description: String,
     val dateEpochDay: Long,
-    val timeMinutes: Int // минуты от начала суток, например 9 * 60 + 30 = 570
+    val timeMinutes: Int
 )
